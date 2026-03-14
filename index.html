@@ -1,0 +1,500 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nebula Mail AI | Secure Send</title>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+ 
+  <style>
+    :root {
+      --bg-primary: #090912;
+      --bg-secondary: #131323;
+      --glass-surface: rgba(25, 25, 45, 0.7);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --text-primary: #ffffff;
+      --text-secondary: #94a3b8;
+      --accent: #8b5cf6;
+      --accent-glow: rgba(139, 92, 246, 0.4);
+      --accent-gradient: linear-gradient(135deg, #8b5cf6, #ec4899);
+      --danger: #ef4444;
+      --danger-glow: rgba(239, 68, 68, 0.4);
+      --warning: #f59e0b;
+      --success: #10b981;
+      --radius-lg: 16px;
+      --radius-md: 10px;
+    }
+
+    [data-theme="light"] {
+      --bg-primary: #f1f5f9;
+      --bg-secondary: #ffffff;
+      --glass-surface: rgba(255, 255, 255, 0.85);
+      --glass-border: rgba(0, 0, 0, 0.08);
+      --text-primary: #1e293b;
+      --text-secondary: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; outline: none; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg-primary); color: var(--text-primary); height: 100vh; overflow: hidden; transition: background 0.4s ease; }
+   
+    .nebula-bg { position: fixed; inset: 0; z-index: -1; background: radial-gradient(circle at 15% 50%, rgba(139, 92, 246, 0.12), transparent 50%), radial-gradient(circle at 85% 30%, rgba(236, 72, 153, 0.1), transparent 50%); animation: nebulaDrift 30s infinite alternate; }
+    @keyframes nebulaDrift { 0% { transform: scale(1); } 100% { transform: scale(1.15); } }
+   
+    .app-container { display: flex; height: 100vh; backdrop-filter: blur(20px); }
+   
+    .sidebar { width: 280px; background: var(--glass-surface); border-right: 1px solid var(--glass-border); padding: 1.5rem; display: flex; flex-direction: column; z-index: 10; }
+    .logo { font-size: 1.5rem; font-weight: 800; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 2.5rem; display: flex; align-items: center; gap: 0.75rem; }
+   
+    .nav-item { width: 100%; text-align: left; background: transparent; border: none; color: var(--text-secondary); padding: 0.9rem 1rem; border-radius: var(--radius-md); cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: all 0.2s ease; font-weight: 500; margin-bottom: 0.5rem; }
+    .nav-item:hover, .nav-item.active { background: rgba(139, 92, 246, 0.1); color: var(--text-primary); transform: translateX(4px); }
+    .nav-item i { font-size: 1.25rem; margin-right: 12px; }
+    .badge { background: var(--accent); color: white; font-size: 0.7rem; padding: 2px 8px; border-radius: 12px; font-weight: 700; }
+   
+    .compose-btn-main { background: var(--accent-gradient); color: white; border: none; padding: 1rem; border-radius: var(--radius-lg); font-weight: 600; cursor: pointer; margin-bottom: 2rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; box-shadow: 0 4px 20px var(--accent-glow); transition: transform 0.2s; }
+    .compose-btn-main:hover { transform: translateY(-2px); }
+   
+    .main-content { flex: 1; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+    .top-bar { padding: 1.2rem 2rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); background: rgba(var(--bg-secondary), 0.5); }
+   
+    .search-wrapper { position: relative; width: 450px; }
+    .search-wrapper input { width: 100%; padding: 0.8rem 1rem 0.8rem 3rem; border-radius: 50px; border: 1px solid var(--glass-border); background: var(--bg-secondary); color: var(--text-primary); font-size: 0.95rem; transition: all 0.3s; }
+    .search-wrapper input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+    .search-wrapper i { position: absolute; left: 1.2rem; top: 50%; transform: translateY(-50%); color: var(--text-secondary); }
+   
+    .user-actions { display: flex; align-items: center; gap: 1.5rem; }
+    .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--accent-gradient); display: flex; align-items: center; justify-content: center; font-weight: 700; color: white; cursor: pointer; border: 2px solid var(--bg-primary); }
+   
+    .email-list { flex: 1; overflow-y: auto; padding: 1.5rem 2rem; }
+    .email-card { background: var(--glass-surface); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); padding: 1.2rem; margin-bottom: 1rem; display: grid; grid-template-columns: 40px 1fr 140px; gap: 1rem; align-items: center; cursor: pointer; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); position: relative; overflow: hidden; }
+    .email-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--accent); opacity: 0; transition: opacity 0.2s; }
+    .email-card:hover { transform: translateY(-3px) scale(1.005); box-shadow: 0 10px 30px rgba(0,0,0,0.2); border-color: rgba(139, 92, 246, 0.3); }
+    .email-card.unread { background: rgba(139, 92, 246, 0.08); }
+    .email-card.unread::before { opacity: 1; }
+    .checkbox { width: 20px; height: 20px; border: 2px solid var(--text-secondary); border-radius: 6px; cursor: pointer; transition: 0.2s; }
+    .email-card.selected .checkbox { background: var(--accent); border-color: var(--accent); }
+    .email-info h4 { font-size: 1rem; margin-bottom: 0.3rem; color: var(--text-primary); }
+    .email-info p { font-size: 0.9rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .email-meta { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; }
+    .time { font-size: 0.8rem; color: var(--text-secondary); }
+    .ai-actions { display: flex; gap: 0.5rem; opacity: 0; transform: translateY(5px); transition: all 0.2s; }
+    .email-card:hover .ai-actions { opacity: 1; transform: translateY(0); }
+    .magic-btn { background: var(--bg-secondary); border: 1px solid var(--accent); color: var(--accent); padding: 5px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: 0.2s; }
+    .magic-btn:hover { background: var(--accent); color: white; box-shadow: 0 0 15px var(--accent-glow); }
+   
+    /* Chat & Modal Styles */
+    .chat-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(8px); z-index: 1000; display: none; justify-content: center; align-items: center; opacity: 0; transition: opacity 0.3s; }
+    .chat-overlay.active { display: flex; opacity: 1; }
+    .chat-window { width: 500px; height: 650px; background: var(--bg-secondary); border: 1px solid var(--glass-border); border-radius: 20px; display: flex; flex-direction: column; box-shadow: 0 25px 50px rgba(0,0,0,0.5); transform: scale(0.95); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); overflow: hidden; }
+    .chat-overlay.active .chat-window { transform: scale(1); }
+    .chat-header { padding: 1.2rem; border-bottom: 1px solid var(--glass-border); display: flex; justify-content: space-between; align-items: center; background: rgba(139, 92, 246, 0.05); }
+    .chat-title { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .chat-title i { color: var(--accent); }
+    .chat-body { flex: 1; padding: 1.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem; background: rgba(0,0,0,0.1); }
+    .message { max-width: 85%; padding: 1rem; border-radius: 16px; font-size: 0.95rem; line-height: 1.5; animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes popIn { from { opacity: 0; transform: translateY(10px) scale(0.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .msg-ai { align-self: flex-start; background: var(--glass-surface); border: 1px solid var(--glass-border); border-bottom-left-radius: 4px; color: var(--text-primary); }
+    .msg-user { align-self: flex-end; background: var(--accent-gradient); color: white; border-bottom-right-radius: 4px; box-shadow: 0 4px 15px var(--accent-glow); }
+    .typing-indicator { display: flex; gap: 4px; padding: 10px; align-self: flex-start; }
+    .dot { width: 6px; height: 6px; background: var(--text-secondary); border-radius: 50%; animation: bounce 1.4s infinite ease-in-out both; }
+    .dot:nth-child(1) { animation-delay: -0.32s; }
+    .dot:nth-child(2) { animation-delay: -0.16s; }
+    @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+   
+    .chat-input-area { padding: 1rem; border-top: 1px solid var(--glass-border); display: flex; gap: 0.5rem; background: var(--bg-secondary); }
+    .chat-input { flex: 1; background: var(--bg-primary); border: 1px solid var(--glass-border); border-radius: 25px; padding: 0.8rem 1.2rem; color: var(--text-primary); resize: none; height: 50px; font-family: inherit; transition: border-color 0.3s, box-shadow 0.3s; }
+   
+    /* ERROR STATES */
+    .chat-input.error {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px var(--danger-glow);
+      animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    @keyframes shake {
+      10%, 90% { transform: translate3d(-1px, 0, 0); }
+      20%, 80% { transform: translate3d(2px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+      40%, 60% { transform: translate3d(4px, 0, 0); }
+    }
+
+    .send-chat-btn { width: 50px; height: 50px; border-radius: 50%; background: var(--accent); border: none; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+    .send-chat-btn:hover { transform: scale(1.1); box-shadow: 0 0 15px var(--accent-glow); }
+   
+    .quick-actions { display: flex; gap: 0.5rem; padding: 0 1.5rem 1rem; overflow-x: auto; }
+    .chip { background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.3); color: var(--accent); padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; cursor: pointer; white-space: nowrap; transition: 0.2s; }
+    .chip:hover { background: var(--accent); color: white; }
+   
+    .toast { position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--bg-secondary); border: 1px solid var(--success); color: var(--success); padding: 0.8rem 1.5rem; border-radius: 50px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); opacity: 0; transition: all 0.3s; z-index: 2000; font-weight: 600; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.error { border-color: var(--danger); color: var(--danger); }
+   
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 4px; }
+   
+    @media (max-width: 768px) { .sidebar { display: none; } .email-card { grid-template-columns: 1fr; } .chat-window { width: 90%; height: 80vh; } }
+  </style>
+</head>
+<body>
+
+  <div class="nebula-bg"></div>
+ 
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="logo"><i class="ph ph-planet"></i> Nebula Mail</div>
+      <button class="compose-btn-main" onclick="openCompose()"><i class="ph ph-pencil-simple"></i> Compose</button>
+      <nav class="nav-links">
+        <button class="nav-item active" data-filter="inbox"><span><i class="ph ph-inbox"></i> Inbox</span><span id="badge-inbox" class="badge">0</span></button>
+        <button class="nav-item" data-filter="unread"><i class="ph ph-envelope-simple-open"></i> Unread</button>
+        <button class="nav-item" data-filter="important"><i class="ph ph-star"></i> Important</button>
+        <button class="nav-item" data-filter="sent"><i class="ph ph-paper-plane-right"></i> Sent</button>
+      </nav>
+      <div style="margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--glass-border);">
+        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.5rem;">Storage</div>
+        <div style="height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden;"><div style="width: 45%; height: 100%; background: var(--accent-gradient);"></div></div>
+        <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.5rem;">4.5 GB / 10 GB Used</div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="top-bar">
+        <div class="search-wrapper">
+          <i class="ph ph-magnifying-glass"></i>
+          <input type="text" id="searchInput" placeholder="Search emails..." />
+        </div>
+        <div class="user-actions">
+          <button id="themeToggle" style="background:none; border:none; color:var(--text-secondary); cursor:pointer; font-size:1.2rem;"><i class="ph ph-moon-stars"></i></button>
+          <div class="avatar">JO</div>
+        </div>
+      </header>
+      <div class="email-list" id="emailList"></div>
+    </main>
+  </div>
+
+  <!-- Chat Modal -->
+  <div class="chat-overlay" id="chatOverlay">
+    <div class="chat-window">
+      <div class="chat-header">
+        <div class="chat-title"><i class="ph ph-sparkle"></i><span id="chatContextTitle">AI Assistant</span></div>
+        <button onclick="closeChat()" style="background:none; border:none; color:var(--text-secondary); cursor:pointer;"><i class="ph ph-x" style="font-size:1.2rem;"></i></button>
+      </div>
+      <div class="chat-body" id="chatBody"></div>
+      <div class="quick-actions" id="quickActions">
+        <div class="chip" onclick="sendQuick('Summarize this')">📝 Summarize</div>
+        <div class="chip" onclick="sendQuick('Draft a polite reply')">✍️ Draft Reply</div>
+      </div>
+      <div class="chat-input-area">
+        <input type="text" class="chat-input" id="chatInput" placeholder="Ask anything..." onkeypress="handleChatKey(event)">
+        <button class="send-chat-btn" onclick="sendMessage()"><i class="ph ph-paper-plane-right"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compose Modal (Pre-filled) -->
+  <div class="chat-overlay" id="composeOverlay">
+    <div class="chat-window" style="height: 550px;">
+      <div class="chat-header">
+        <div class="chat-title"><i class="ph ph-pencil-simple"></i> New Message</div>
+        <button onclick="closeCompose()" style="background:none; border:none; color:var(--text-secondary); cursor:pointer;"><i class="ph ph-x"></i></button>
+      </div>
+      <div class="chat-body" style="gap: 0.5rem; overflow-y: visible;">
+        <!-- Pre-filled Input -->
+        <input type="text" id="composeTo" placeholder="Recipient Email" class="chat-input" style="height: 45px; border-radius: 8px;">
+        <input type="text" id="composeSubject" placeholder="Subject" class="chat-input" style="height: 45px; border-radius: 8px;">
+        <textarea id="composeBody" placeholder="Write your message..." class="chat-input" style="height: 180px; resize: none; border-radius: 8px;"></textarea>
+        <div id="composeError" style="color: var(--danger); font-size: 0.85rem; min-height: 20px; display: flex; align-items: center; gap: 5px;"></div>
+      </div>
+      <div class="chat-input-area">
+        <button class="send-chat-btn" style="width: 100%; border-radius: 8px;" onclick="validateAndSend()">
+          Send Message
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Action Completed</div>
+
+  <script>
+    // ===== CONFIGURATION =====
+    const DEFAULT_RECIPIENT = "ke027400066moses@gmail.com";
+    const badWords = ['stupid', 'idiot', 'hate', 'spam', 'fake', 'garbage'];
+
+    const emails = [
+      { id: 1, sender: "AI Study Bot", subject: "📚 Daily Progress: JavaScript Mastery", preview: "You completed 3 modules today!", body: "Hello Joseph,\n\nGreat job today! You completed 3 modules.", time: "10:30 AM", date: "Today", read: false, important: true, folder: "inbox" },
+      { id: 2, sender: "Project Team", subject: "🚀 Coders Symposium: Final Demo", preview: "Reminder: Submit your project demo by Friday.", body: "Hi Team,\n\nJust a reminder that the final project demo is due this Friday.", time: "Yesterday", date: "Yesterday", read: true, important: false, folder: "inbox" }
+    ];
+
+    let currentFilter = 'inbox';
+    let activeEmailId = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderEmails();
+      setupListeners();
+    });
+
+    function renderEmails() {
+      const list = document.getElementById('emailList');
+      list.innerHTML = '';
+      const filtered = emails.filter(e => {
+        if (currentFilter === 'unread') return !e.read && e.folder === 'inbox';
+        if (currentFilter === 'important') return e.important && e.folder === 'inbox';
+        if (currentFilter === 'sent') return e.folder === 'sent';
+        return e.folder === 'inbox';
+      });
+
+      const count = emails.filter(e => !e.read && e.folder === 'inbox').length;
+      document.getElementById('badge-inbox').textContent = count;
+      document.getElementById('badge-inbox').style.display = count ? 'inline-block' : 'none';
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div style="text-align:center; padding: 3rem; color: var(--text-secondary);"><i class="ph ph-planet" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;"></i><p>The cosmos is empty here.</p></div>`;
+        return;
+      }
+
+      filtered.forEach(email => {
+        const card = document.createElement('div');
+        card.className = `email-card ${email.read ? '' : 'unread'}`;
+        card.onclick = (e) => {
+          if (!e.target.closest('.magic-btn')) {
+            if (!email.read) { email.read = true; renderEmails(); }
+            openChat(email);
+          }
+        };
+        card.innerHTML = `
+          <div class="checkbox"></div>
+          <div class="email-info">
+            <h4>${email.sender} ${email.important ? '<i class="ph ph-star" style="color:#ffd700; font-size:0.8rem"></i>' : ''}</h4>
+            <p><strong>${email.subject}</strong> — ${email.preview}</p>
+          </div>
+          <div class="email-meta">
+            <span class="time">${email.time}</span>
+            <div class="ai-actions">
+              <button class="magic-btn" onclick="openChatWithAction(${email.id}, 'summarize')"><i class="ph ph-sparkle"></i> Chat</button>
+            </div>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    // ===== CHAT LOGIC =====
+    function openChat(email) {
+      activeEmailId = email.id;
+      const overlay = document.getElementById('chatOverlay');
+      const chatBody = document.getElementById('chatBody');
+      document.getElementById('chatContextTitle').textContent = `Chat: ${email.subject.substring(0, 25)}...`;
+      chatBody.innerHTML = '';
+      overlay.classList.add('active');
+      addMessage('ai', `Hello! I've analyzed this email from <strong>${email.sender}</strong>. How can I help?`);
+    }
+
+    function openChatWithAction(id, action) {
+      const email = emails.find(e => e.id === id);
+      openChat(email);
+      setTimeout(() => sendQuick(action === 'summarize' ? 'Summarize this email' : 'Draft a reply'), 500);
+    }
+
+    function closeChat() { document.getElementById('chatOverlay').classList.remove('active'); activeEmailId = null; }
+   
+    function closeCompose() {
+      document.getElementById('composeOverlay').classList.remove('active');
+      resetComposeErrors();
+    }
+
+    function addMessage(role, text) {
+      const body = document.getElementById('chatBody');
+      const div = document.createElement('div');
+      div.className = `message ${role === 'ai' ? 'msg-ai' : 'msg-user'}`;
+      div.innerHTML = text;
+      body.appendChild(div);
+      body.scrollTop = body.scrollHeight;
+    }
+
+    function showTyping() {
+      const body = document.getElementById('chatBody');
+      const div = document.createElement('div');
+      div.className = 'typing-indicator';
+      div.id = 'typingIndicator';
+      div.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+      body.appendChild(div);
+      body.scrollTop = body.scrollHeight;
+    }
+
+    function removeTyping() { const el = document.getElementById('typingIndicator'); if (el) el.remove(); }
+
+    function sendMessage() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text || !activeEmailId) return;
+      addMessage('user', text);
+      input.value = '';
+      showTyping();
+      setTimeout(() => { removeTyping(); processAIResponse(text); }, 1200);
+    }
+
+    function sendQuick(text) {
+      document.getElementById('chatInput').value = text;
+      sendMessage();
+    }
+
+    function handleChatKey(e) { if (e.key === 'Enter') sendMessage(); }
+
+    function processAIResponse(query) {
+      const email = emails.find(e => e.id === activeEmailId);
+      const q = query.toLowerCase();
+      let response = "";
+      if (q.includes('summarize')) response = `<strong>Summary:</strong><br>• <strong>Sender:</strong> ${email.sender}<br>• <strong>Topic:</strong> ${email.subject}<br>• <strong>Key Point:</strong> ${email.preview}`;
+      else if (q.includes('reply')) response = `Here's a draft:<br><br><em>"Hi ${email.sender.split(' ')[0]},<br>Thanks for the update. I'll review it shortly.<br>Best,<br>Joseph"</em>`;
+      else response = `I understand you're asking about "${query}". Would you like me to draft a response?`;
+      addMessage('ai', response);
+    }
+
+    // ===== SMART VALIDATION FOR COMPOSE =====
+    function validateAndSend() {
+      const toInput = document.getElementById('composeTo');
+      const subjectInput = document.getElementById('composeSubject');
+      const bodyInput = document.getElementById('composeBody');
+      const errorDiv = document.getElementById('composeError');
+     
+      const to = toInput.value.trim();
+      const subject = subjectInput.value.trim();
+      const body = bodyInput.value.trim();
+     
+      let errors = [];
+      let hasCriticalError = false;
+
+      // Reset styles
+      [toInput, subjectInput, bodyInput].forEach(el => el.classList.remove('error'));
+      errorDiv.innerHTML = '';
+
+      // 1. Check Empty Fields
+      if (!to) { markError(toInput, "Recipient is required"); hasCriticalError = true; }
+      if (!subject) { markError(subjectInput, "Subject is required"); hasCriticalError = true; }
+      if (!body) { markError(bodyInput, "Message cannot be empty"); hasCriticalError = true; }
+
+      // 2. Check Email Format
+      if (to && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+        markError(toInput, "Invalid email format");
+        hasCriticalError = true;
+      }
+
+      // 3. Check for Bad Words
+      const lowerBody = body.toLowerCase();
+      const foundBadWords = badWords.filter(word => lowerBody.includes(word));
+      if (foundBadWords.length > 0) {
+        markError(bodyInput, `Contains inappropriate words: "${foundBadWords.join(', ')}"`);
+        hasCriticalError = true;
+      }
+
+      // 4. Check Aggression/All Caps
+      if (body === body.toUpperCase() && body.length > 10) {
+        markError(bodyInput, "Avoid typing in ALL CAPS");
+        hasCriticalError = true;
+      }
+
+      if (hasCriticalError) {
+        const firstError = errorDiv.innerText || "Please fix the errors above.";
+        errorDiv.innerHTML = `<i class="ph ph-warning-circle"></i> ${firstError}`;
+        showToast("Input validation failed", true);
+        return;
+      }
+
+      // If valid, send
+      emails.unshift({
+        id: Date.now(),
+        sender: "Me",
+        subject: subject,
+        preview: body.substring(0, 40) + "...",
+        body: body,
+        time: "Just now",
+        date: "Today",
+        read: true,
+        important: false,
+        folder: "sent"
+      });
+     
+      closeCompose();
+      renderEmails();
+      showToast(`Message sent to ${to}!`);
+     
+      // Switch to sent view
+      currentFilter = 'sent';
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+      document.querySelector('[data-filter="sent"]').classList.add('active');
+    }
+
+    function markError(inputElement, message) {
+      inputElement.classList.add('error');
+      const errorDiv = document.getElementById('composeError');
+      if (!errorDiv.innerText) {
+        errorDiv.innerText = message;
+      }
+      inputElement.focus();
+    }
+
+    function resetComposeErrors() {
+      [document.getElementById('composeTo'), document.getElementById('composeSubject'), document.getElementById('composeBody')].forEach(el => el.classList.remove('error'));
+      document.getElementById('composeError').innerText = '';
+      document.getElementById('composeTo').value = '';
+      document.getElementById('composeSubject').value = '';
+      document.getElementById('composeBody').value = '';
+    }
+
+    function openCompose() {
+      resetComposeErrors();
+      document.getElementById('composeOverlay').classList.add('active');
+     
+      // PRE-FILL THE EMAIL ADDRESS
+      const toField = document.getElementById('composeTo');
+      toField.value = DEFAULT_RECIPIENT;
+      toField.focus();
+     
+      // Move cursor to end of pre-filled text
+      const val = toField.value;
+      toField.value = '';
+      toField.value = val;
+    }
+
+    function showToast(msg, isError = false) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = `toast show ${isError ? 'error' : ''}`;
+      setTimeout(() => t.className = 'toast', 3000);
+    }
+
+    function setupListeners() {
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        const body = document.body;
+        const isDark = body.getAttribute('data-theme') !== 'light';
+        body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+        const icon = document.querySelector('#themeToggle i');
+        icon.className = isDark ? 'ph ph-sun' : 'ph ph-moon-stars';
+      });
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentFilter = btn.dataset.filter;
+          renderEmails();
+        });
+      });
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        const term = e.target.value.toLowerCase();
+        document.querySelectorAll('.email-card').forEach(card => {
+          card.style.display = card.innerText.toLowerCase().includes(term) ? 'grid' : 'none';
+        });
+      });
+     
+      // Real-time validation feedback
+      document.getElementById('composeTo').addEventListener('input', function() {
+        if(this.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.value)) {
+          this.style.borderColor = 'var(--warning)';
+        } else {
+          this.style.borderColor = 'var(--glass-border)';
+        }
+      });
+    }
+  </script>
+</body>
+</html>
